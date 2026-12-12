@@ -450,7 +450,7 @@ function accelerated(){
 }
 let canvas=document.getElementById('stage');
 let hw=accelerated();
-const small=innerWidth>0&&innerWidth<860, N=hw?(small?7000:16000):3200;
+const small=innerWidth>0&&innerWidth<860, N=small?7000:16000;
 const paused=still; // only the reduced-motion setting stops the movement
 let seed=7;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const G=()=>(R()+R()+R()-1.5)*.67;
@@ -761,7 +761,7 @@ resize();renderer.setAnimationLoop(frame);
 // ---- CPU renderer: the same shapes and motions, computed here and drawn on a plain 2D canvas ----
 function runCPU(){
   document.documentElement.classList.add('cpu');
-  const g=canvas.getContext('2d'),step=N>8000?5:N>4000?3:1;
+  const g=canvas.getContext('2d');
   const {sin,cos,exp,abs,min,max,floor,hypot,atan2,sqrt}=Math;
   const fr=x=>x-floor(x), mod=(x,y)=>x-y*floor(x/y), clamp=(x,a,b)=>x<a?a:x>b?b:x;
   const sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}, on=(e,x)=>x<e?0:1, sq=x=>x*x;
@@ -832,24 +832,28 @@ function runCPU(){
     o[0]=x;o[1]=y;o[2]=z;o[3]=gold;o[4]=al;
   }
   // pre-drawn glowing dots: 10 colours along the theme gradient, 4 steps towards the highlight
-  let sprites=[],light=false,raincol='';
+  let sprites=[],halos=[],light=false,raincol='';
   const PAL={nebula:['#3fe0ff','#8b5cff','#ff4fa3','#ffd45e'],ember:['#ff3d2e','#ff8a1f','#ffc04d','#fff2b8'],daylight:['#007f9e','#3b36d6','#8a2bd9','#e0176b']};
-  const rgb=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)), lerp=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t);
+  // the 3D library turns the theme colours into linear light and shows them that way, so do the same
+  const rgb=h=>[1,3,5].map(k=>{const v=parseInt(h.slice(k,k+2),16)/255;return 255*(v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4))}), lerp=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t);
+  function dot(col,n){ // opaque centre, smooth fall to the edge
+    const s=document.createElement('canvas');s.width=s.height=n;const h=s.getContext('2d'),gr=h.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);
+    for(const [at,a] of [[0,1],[.16,1],[.37,.84],[.58,.5],[.79,.16],[1,0]])gr.addColorStop(at,'rgba('+col+','+a+')');
+    h.fillStyle=gr;h.fillRect(0,0,n,n);return s}
   function paint(){
     const t=document.documentElement.dataset.theme,c=(PAL[t]||PAL.nebula).map(rgb);light=t==='daylight';
-    raincol='rgb('+c[0]+')';
+    raincol='rgb('+c[0].map(Math.round)+')';
     sprites=[];
     for(let k=0;k<10;k++)for(let q=0;q<4;q++){
       const v=k/9,col=lerp(v<.5?lerp(c[0],c[1],v*2):lerp(c[1],c[2],v*2-1),c[3],q/3).map(Math.round);
-      const s=document.createElement('canvas');s.width=s.height=32;const h=s.getContext('2d'),gr=h.createRadialGradient(16,16,0,16,16,16);
-      gr.addColorStop(0,'rgba('+col+',1)');gr.addColorStop(.28,'rgba('+col+',.95)');gr.addColorStop(.45,'rgba('+col+','+(light?0:.28)+')');gr.addColorStop(1,'rgba('+col+',0)');
-      h.fillStyle=gr;h.fillRect(0,0,32,32);sprites.push(s)}
+      sprites.push(dot(col,32))}
+    halos=[0,4,9].map(k=>{const v=k/9;return dot((v<.5?lerp(c[0],c[1],v*2):lerp(c[1],c[2],v*2-1)).map(Math.round),64)});
   }
   addEventListener('theme',paint);paint();
-  let W=0,H=0,scale=1,ox=0,oy=0;
+  let W=0,H=0,scale=1,ox=0,oy=0,maxRes=1.75,res=1;
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
-    W=canvas.width=w;H=canvas.height=h;
+    W=w;H=h;res=min(devicePixelRatio||1,maxRes);canvas.width=Math.round(w*res);canvas.height=Math.round(h*res);g.setTransform(res,0,0,res,0,0);
     const halfH=Math.tan(22.5*Math.PI/180)*13,halfW=halfH*w/h;
     if(w>860){ox=halfW*.42;oy=0;scale=min(1,halfW*.55/5)}else{ox=0;oy=halfH*.34;scale=min(.72,halfW/4.6)}
     readScroll();
@@ -865,16 +869,15 @@ function runCPU(){
   addEventListener('mousedown',e=>{if(!e.target.closest('a,button,.col,h1'))e.preventDefault()});
   const rain=[...Array(small?40:90)].map(()=>[Math.random(),Math.random(),.4+Math.random()]);
   const A=new Float32Array(5),B=new Float32Array(5);
-  let last=0,time=2,intro=still?1:0,drawn=0,thin=false,cost=0,dirty=true;
+  let last=0,time=2,intro=still?1:0,drawn=0,keep=.55,pace=33,dirty=true;
   function frame(now){
     requestAnimationFrame(frame);
     if(!W||!innerHeight||document.hidden){last=now;return}
     if(last&&now-last<31)return; // 30 frames a second is enough, and leaves the processor free
-    const dt=last?min(.06,(now-last)/1000):.033;last=now;
+    const gap=last?now-last:33,dt=min(.06,gap/1000);last=now;pace+=(min(gap,120)-pace)*.06;
     if(still){if(!dirty&&shown===target)return;shown=target;dirty=false}
     else{time+=dt;intro=min(1,intro+dt*.55);
       if(narrow){const gap=target-shown,s=dt*max(.65,abs(gap)*1.3);shown+=clamp(gap,-s,s)}else shown+=(target-shown)*min(1,dt*6)}
-    const began=performance.now();
     const i0=min(secs.length-2,floor(shown)),m=shown-i0,f=order[i0],h=order[i0+1],da=data[f],db=data[h];
     shockT+=dt;look[0]+=(clamp(px-.35,-1,1)-look[0])*.18;look[1]+=(clamp(py,-1,1)-look[1])*.18;
     if(!down){dragX*=.97;dragY*=.97}
@@ -886,9 +889,9 @@ function runCPU(){
     g.globalCompositeOperation='source-over';g.strokeStyle=raincol;g.lineWidth=1;g.globalAlpha=.16;g.beginPath();
     for(const d of rain){const y=(d[1]+time*d[2]*.09)%1*(H+60)-30,x=d[0]*W;g.moveTo(x,y);g.lineTo(x,y+12+d[2]*22)}g.stroke();
     g.globalCompositeOperation=light?'source-over':'lighter';
-    const iq=Math.pow(1-intro,3),ring0=exp(-shockT*1.8),base=(W>860?1:.75)*1.9;
-    for(let i=0;i<N;i+=step){
-      const r=rnd[i];if(thin&&fr(r*7.31)<.4)continue;
+    const iq=Math.pow(1-intro,3),ring0=exp(-shockT*1.8),base=(W>860?1:.75)*.5*min(1.45,Math.sqrt(1/keep));
+    for(let i=0;i<N;i++){
+      const r=rnd[i];if(fr(r*7.31)>keep)continue;
       live(da,f,i,time,look,A);
       let x,y,z,gold,al;
       if(m<.001){x=A[0];y=A[1];z=A[2];gold=A[3];al=A[4]}
@@ -910,14 +913,17 @@ function runCPU(){
       if(shockT<2){dx=(nx-sx)*asp;dy=ny-sy;d=hypot(dx,dy);const ring=exp(-sq((d-shockT*1.7)*8))*ring0;
         if(ring>.01){const p=ring*.22/(d+1e-4);X+=dx*p/asp*W/2;Y-=dy*p*H/2}}
       if(X<-20||Y<-20||X>W+20||Y>H+20)continue;
-      const size=base*(2.2+r*2.6+gold*1.6)*(13/depth)*(thin?1.25:1);
+      const size=base*(2.2+r*2.6+gold*1.6)*(13/depth);
       g.globalAlpha=min(1,al*(.55+.45*r)*(W>860?1:.85));
       g.drawImage(sprites[(k*9+.5|0)*4+(clamp(gold,0,1)*3+.5|0)],X-size,Y-size,size*2,size*2);
+      if(r<.06&&!light){g.globalAlpha*=.1;g.drawImage(halos[k*2+.5|0],X-size*6,Y-size*6,size*12,size*12)}
     }
     g.globalAlpha=1;g.globalCompositeOperation='source-over';
     if(++drawn===3)dispatchEvent(new Event('scene-ready'));
-    // on a slow machine, draw half as many dots
-    cost+=(performance.now()-began-cost)*.1;if(cost>26&&drawn>40)thin=true;
+    // fit the number of dots, then the resolution, to what this machine can keep up with
+    if(drawn>20&&drawn%15===0){
+      if(pace>50){if(keep>.25)keep=max(.25,keep*.8);else if(res>1){maxRes=1;resize()}}
+      else if(pace<42)keep=min(1,keep*1.15)}
   }
   resize();requestAnimationFrame(frame);
 }
