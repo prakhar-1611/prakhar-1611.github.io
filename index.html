@@ -189,7 +189,7 @@ dd{color:var(--soft)}
    <div><dt>Data and machine learning</dt><dd>Pandas, scikit-learn, XGBoost, LightGBM, SHAP, GeoPandas, Streamlit</dd></div>
    <div><dt>Security</dt><dd>Phishing, URL and email header analysis, intrusion detection, STRIDE threat modelling, OWASP API basics, LLM security, Linux sandboxing (namespaces, cgroups, seccomp, nftables), Kali Linux and a WPA2 cracking lab with aircrack-ng</dd></div>
    <div><dt>Coursework</dt><dd>Data structures and algorithms, OOP, DBMS, operating systems, computer networks, computer architecture, compiler design</dd></div>
-   <div><dt>Courses</dt><dd>CS50 Introduction to Cybersecurity (Harvard, 2025), AI Security (Udemy, 2026)</dd></div>
+   <div><dt>Course</dt><dd>AI Security (Udemy, 2026)</dd></div>
    <div><dt>Education</dt><dd>B.Tech in Computer Science, VIT Vellore, 2024 to 2028. CGPA 8.98.<br>ISC Class XII 98.25% (2024), City Montessori School, Lucknow</dd></div>
    <div><dt>Also</dt><dd>120+ LeetCode problems solved. Speaks English, Hindi, some German and French.</dd></div>
   </dl>
@@ -306,12 +306,20 @@ html.cpu .col{backdrop-filter:none;-webkit-backdrop-filter:none;transition:opaci
 .marquee div{display:inline-block;font:700 clamp(2.8rem,8vw,6.4rem)/1.15 var(--display);color:transparent;-webkit-text-stroke:1.5px var(--a);will-change:transform}
 .marquee b{color:var(--ink);-webkit-text-stroke:0;font-weight:700;margin:0 1.2rem}
 #themes{position:fixed;left:1rem;bottom:1rem;z-index:6;display:flex;gap:.5rem;padding:.4rem;border-radius:99px;background:var(--glass);border:1px solid var(--line)}
+#snd{position:fixed;left:calc(1rem + 112px);bottom:1rem;z-index:6;display:flex;align-items:center;gap:.5rem;height:38px;padding:0 .85rem;border-radius:99px;background:var(--glass);border:1px solid var(--line);color:var(--soft);font:500 .8rem "IBM Plex Mono",ui-monospace,monospace;cursor:pointer}
+#snd i{display:flex;align-items:flex-end;gap:2px;height:12px}#snd i b{width:2px;height:4px;background:currentColor}
+#snd[aria-pressed=true]{color:var(--c);border-color:var(--c)}
+#snd[aria-pressed=true] i b{animation:eq .9s ease-in-out infinite alternate}#snd i b:nth-child(2){animation-delay:-.5s!important}#snd i b:nth-child(3){animation-delay:-.2s!important}#snd i b:nth-child(4){animation-delay:-.7s!important}
+@keyframes eq{from{height:3px}to{height:12px}}
+@media(prefers-reduced-motion:reduce){#snd i b{animation:none!important}}
+@media(max-width:860px){#snd{top:3.7rem;bottom:auto}}
 #themes button{width:22px;height:22px;border-radius:50%;border:2px solid transparent;cursor:pointer}
 #themes button[aria-pressed=true]{border-color:var(--ink);scale:1.15}
 @media(max-width:860px){#themes{top:3.7rem;bottom:auto}#themes{left:1rem}#mail{font:700 1rem var(--body)}.col{padding:1.25rem;background:var(--glass)}.col.wait{translate:0 60px;rotate:y 0deg}}
 @media(prefers-reduced-motion:reduce){.col.wait{opacity:1;translate:none;rotate:none}.time::before{transform:none}}
 </style>
 <div id="bar" aria-hidden="true"></div>
+<button type="button" id="snd" aria-pressed="false"><i aria-hidden="true"><b></b><b></b><b></b><b></b></i><span>Sound off</span></button>
 <div id="themes" role="group" aria-label="Colour theme">
  <button type="button" data-t="nebula" aria-label="Nebula theme" title="Nebula" style="background:linear-gradient(135deg,#3fe0ff,#8b5cff,#ff4fa3)"></button>
  <button type="button" data-t="ember" aria-label="Ember theme" title="Ember" style="background:linear-gradient(135deg,#ffd36b,#ff8a1f,#ff3d2e)"></button>
@@ -355,7 +363,8 @@ html.cpu .col{backdrop-filter:none;-webkit-backdrop-filter:none;transition:opaci
       if(last&&!document.hidden)t+=Math.min(34,now-last);last=now;
       cells.forEach(c=>{const x=c.dial;if(!x)return;const p=Math.min(1,t/x.ms);
         x.d.style.transform='translate(-50%,'+(x.from+(x.to-x.from)*ease(p))+'em)';
-        if(p===1){c.dial=null;x.d.remove();c.className='lock';count(++locked)}});
+        if(p===1){c.dial=null;x.d.remove();c.className='lock';count(++locked);dispatchEvent(new CustomEvent('lock',{detail:locked}))}});
+      if(locked<cells.length&&t>0)dispatchEvent(new Event('dial'));
       if(!opened&&t>end+180){opened=true;h.classList.add('open');log.textContent='> access granted';log.classList.add('done');
         const r=h.getBoundingClientRect();dispatchEvent(new CustomEvent('unlocked',{detail:[r.left+r.width/2,r.top+r.height/2]}))}
       if(t>end+2600){log.classList.add('gone');return}
@@ -399,7 +408,7 @@ document.querySelectorAll('main h2').forEach(h=>{
   h.innerHTML=h.textContent.split(' ').map(w=>'<span class="w" aria-hidden="true">'+[...w].map(c=>'<span class="ch">'+c+'</span>').join('')+'</span>').join(' ');
 });
 function decrypt(h){
-  if(still)return;const cs=[...h.querySelectorAll('.ch')],t0=performance.now();
+  if(still)return;const cs=[...h.querySelectorAll('.ch')],t0=performance.now();dispatchEvent(new CustomEvent('decrypt',{detail:cs.length}));
   const tick=now=>{let left=0;cs.forEach((c,i)=>{if(now-t0<250+i*32){c.classList.add('x');c.dataset.g=GL[Math.random()*GL.length|0];left++}else c.classList.remove('x')});if(left)setTimeout(()=>tick(performance.now()),45)};
   tick(t0);
 }
@@ -741,7 +750,7 @@ function frame(now){
   else shown+=(target-shown)*Math.min(1,dt*6);
   const i=Math.min(secs.length-2,Math.floor(shown)),m=shown-i,f=order[i],g=order[i+1];
   if(i!==pair){pair=i;from.array.set(data[f]);to.array.set(data[g]);from.needsUpdate=to.needsUpdate=true;uni.uA.value=f;uni.uB.value=g}
-  uni.uMix.value=m;uni.uT.value=time;
+  uni.uMix.value=m;uni.uT.value=time;window.viz={t:time,s:shown};
   const dy=scrollY-prevY;prevY=scrollY;vel+=((still||paused?0:Math.min(3,Math.abs(dy)*.02))-vel)*.1;
   su.uVel.value=vel;if(!paused)su.uRun.value+=dt*.25+(still?0:dy*.004);
   uni.uShockT.value+=dt;
@@ -879,7 +888,7 @@ function runCPU(){
     else{time+=dt;intro=min(1,intro+dt*.55);
       if(narrow){const gap=target-shown,s=dt*max(.65,abs(gap)*1.3);shown+=clamp(gap,-s,s)}else shown+=(target-shown)*min(1,dt*6)}
     const i0=min(secs.length-2,floor(shown)),m=shown-i0,f=order[i0],h=order[i0+1],da=data[f],db=data[h];
-    shockT+=dt;look[0]+=(clamp(px-.35,-1,1)-look[0])*.18;look[1]+=(clamp(py,-1,1)-look[1])*.18;
+    shockT+=dt;window.viz={t:time,s:shown};look[0]+=(clamp(px-.35,-1,1)-look[0])*.18;look[1]+=(clamp(py,-1,1)-look[1])*.18;
     if(!down){dragX*=.97;dragY*=.97}
     rx+=(tilt[f][0]*(1-m)+tilt[h][0]*m+dragX-(still?0:py*.08)-rx)*(still?1:.16);
     ry+=(tilt[f][1]*(1-m)+tilt[h][1]*m+dragY+(still?0:px*.18+sin(time*.25)*.08)-ry)*(still?1:.16);
@@ -1009,6 +1018,114 @@ function runCPU(){
     g.lineWidth=2.5;for(let k=0;k<3;k++){const a=t*1.4+k*TAU/3;g.beginPath();g.arc(cx,cy,q+6,a,a+.6);g.stroke()}
   }
   requestAnimationFrame(frame);
+})();
+</script>
+<script>
+// Sound design, all synthesised here (no audio files). Calm by intent: low, rounded notes,
+// a steady breeze, nothing high-pitched and nothing that swells like surf. Off until switched on.
+(function(){
+  const AC=window.AudioContext||window.webkitAudioContext,btn=document.getElementById('snd');
+  if(!AC){btn.remove();return}
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let ac=null,out,verb,bed,pad,breeze,on=false;
+  try{on=localStorage.getItem('sound')==='on'}catch(e){}
+  // one gentle chord per shape (by shape number)
+  const CHORDS=[[146.8,220,277.2,329.6],[98,146.8,185,246.9],[146.8,185,220,329.6],[110,164.8,246.9,293.7],[123.5,185,220,293.7],
+    [98,146.8,246.9,293.7],[123.5,185,246.9,293.7],[82.4,164.8,196,293.7],[146.8,220,293.7,370],[82.4,196,246.9,293.7]];
+  const BELLS=[293.7,329.6,370,440,493.9,587.3]; // D major pentatonic, middle register
+  function init(){
+    if(ac)return;ac=new AC();
+    const comp=ac.createDynamicsCompressor(),soft=ac.createBiquadFilter(),sr=ac.sampleRate;
+    comp.connect(ac.destination);soft.type='lowpass';soft.frequency.value=1500;soft.Q.value=.4;soft.connect(comp); // nothing sharp gets through
+    out=ac.createGain();out.gain.value=.9;out.connect(soft);
+    const len=Math.floor(sr*3.8),ir=ac.createBuffer(2,len,sr);
+    for(let c=0;c<2;c++){const x=ir.getChannelData(c);for(let i=0;i<len;i++)x[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}
+    const room=ac.createConvolver(),dark=ac.createBiquadFilter();room.buffer=ir;dark.type='lowpass';dark.frequency.value=1300;
+    verb=ac.createGain();verb.gain.value=.7;verb.connect(room);room.connect(dark);dark.connect(out);
+    bed=ac.createGain();bed.gain.value=0;bed.connect(out);
+    // warm pad: one steady sine per note, so it never beats or pulses
+    pad=CHORDS[0].map((hz,k)=>{const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=hz;v.gain.value=[.04,.028,.018,.012][k];o.connect(v);v.connect(bed);o.start();return o});
+    // breeze: pink noise (softer than white) held to a narrow, even band
+    const pink=ac.createBuffer(1,sr*6,sr),p=pink.getChannelData(0);let a=0,b=0,c=0;
+    for(let i=0;i<p.length;i++){const w=Math.random()*2-1;a=.99765*a+w*.099046;b=.963*b+w*.2965164;c=.57*c+w*1.0526913;p[i]=(a+b+c+w*.1848)*.14}
+    const wind=(dest,gain)=>{const s=ac.createBufferSource(),hi=ac.createBiquadFilter(),lo=ac.createBiquadFilter(),g=ac.createGain();
+      s.buffer=pink;s.loop=true;hi.type='highpass';hi.frequency.value=380;lo.type='lowpass';lo.frequency.value=1100;g.gain.value=gain;
+      s.connect(hi);hi.connect(lo);lo.connect(g);g.connect(dest);s.start(0,Math.random()*5);return g};
+    wind(bed,.01);              // barely there all the time
+    breeze=wind(out,0);          // a little more while the particles change
+  }
+  const live=()=>on&&ac&&ac.state==='running'&&!document.hidden;
+  // a soft bell: slow to start, long to fade
+  function bell(hz,g,at,dur){const t=ac.currentTime+(at||0),d=dur||3.2;
+    for(const [mul,amp] of [[1,1],[2,.08]]){const o=ac.createOscillator(),v=ac.createGain(),s=ac.createGain();o.frequency.value=hz*mul;
+      v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g*amp*1.35,t+.09);v.gain.exponentialRampToValueAtTime(.0001,t+d/mul);
+      s.gain.value=.8;o.connect(v);v.connect(out);v.connect(s);s.connect(verb);o.start(t);o.stop(t+d/mul+.05)}}
+  const chord=(notes,g,gap)=>notes.forEach((h,i)=>bell(h,g,i*(gap||.09),3.6));
+
+  // ---- quiet moments, timed by the same clock as the particles ----
+  const mod=(x,y)=>x-y*Math.floor(x/y),passed=(a,b,period,at)=>Math.floor((b-at)/period)>Math.floor((a-at)/period);
+  const up=(a,b,f)=>!f(a)&&f(b);
+  const MOMENT={ // returns [note, loudness, shortest gap in seconds] when something happens on screen
+    0:(a,T)=>passed(a,T,5.5,4.6)?[440,.04,2]:passed(a,T,14,7)?[293.7,.05,2]:null,                   // blink; cube opens into the eye
+    4:(a,T)=>{for(let n=1;n<=4;n++)if(passed(a,T,9,n*1.6))return[[440,370,329.6,293.7][n-1],.045,1];return null}, // cage tightens
+    1:(a,T)=>{for(let c=2;c<90;c+=5){if(passed(a,T,6.4,(5.6-((c*29)%90)/90*11)/1.5))return[196,.05,2.2]}return null}, // a hostile stream is stopped
+    9:(a,T)=>passed(a,T,8,3.5)?[493.9,.045,.5]:passed(a,T,8,4.65)?[246.9,.055,.5]:null,             // found, then broken
+    2:(a,T)=>passed(a,T,1/.9,.12/.9)?[110,.11,0,.9]:passed(a,T,1/.9,.34/.9)?[98,.075,0,.8]:null,    // heartbeat
+    3:(a,T)=>passed(a,T,3,0)?[370,.035,2]:null,                                                     // voice
+    5:(a,T)=>{for(let c=0;c<14;c++)if(up(a,T,t=>Math.sin(t*.9+c*2.3)>.25))return[BELLS[c%BELLS.length],.03,1.8];return null}, // a node wakes
+    6:(a,T)=>passed(a,T,4.55,0)?[293.7,.035,2]:null,                                                // the light sweeps the racks
+    7:(a,T)=>passed(a,T,1/.7,0)?[Math.floor(T*.7)%2?329.6:246.9,.032,1.2]:null,                     // a wave leaves the chip
+    8:(a,T)=>{const open=t=>Math.sin(t*1.1)>.35;return up(a,T,open)?[440,.045,.5]:up(a,T,t=>!open(t))?[293.7,.055,.5]:null} // unlocks, locks
+  };
+  const secs=[...document.querySelectorAll('[data-form]')],order=secs.map(s=>+s.dataset.form);
+  const clamp=(x,a,b)=>x<a?a:x>b?b:x;
+  let pt=null,ps=0,pn=0,speed=0,wind=0,shape=null,rung=2,nextBell=0,lastMoment=0,travelled=false;
+  function follow(now){
+    requestAnimationFrame(follow);
+    const v=window.viz;
+    if(!v||!live()){pt=null;return}
+    const dt=Math.min(.1,(now-pn)/1000);pn=now;
+    if(pt===null){pt=v.t;ps=v.s;return}
+    const i=clamp(Math.floor(v.s),0,order.length-2),m=clamp(v.s-i,0,1),mid=Math.sin(m*Math.PI);
+    const move=dt?(v.s-ps)/dt:0;speed+=(Math.abs(move)-speed)*.2;
+    // the breeze eases in and out, however jumpy the scroll wheel is
+    const want=clamp(speed*1.2,0,1);wind+=(want-wind)*(1-Math.exp(-dt/(want>wind?.7:1.6)));
+    breeze.gain.setTargetAtTime(wind*.032,ac.currentTime,.15);
+    if(want>.12&&mid>.2&&now>nextBell){nextBell=now+520+Math.random()*380;
+      rung=clamp(rung+(move<0?-1:1),0,BELLS.length-1);if(rung===0||rung===BELLS.length-1)rung=move<0?3:2;
+      bell(BELLS[rung],.03)}
+    if(mid>.6)travelled=true;
+    if(travelled&&(m<.07||m>.93)){travelled=false;const c=CHORDS[order[m<.5?i:i+1]];bell(c[2]*2,.04,0,4);bell(c[1]*2,.03,.2,4)}
+    const f=order[m<.5?i:i+1];
+    if(f!==shape){shape=f;pt=v.t;pad.forEach((o,k)=>o.frequency.setTargetAtTime(CHORDS[f][k],ac.currentTime,1.2))}
+    if(v.t>pt&&v.t-pt<.5&&(mid<.5||f===2)){const n=MOMENT[f](pt,v.t);
+      if(n&&now-lastMoment>n[2]*1000){lastMoment=now;bell(n[0],n[1],0,n[3])}}
+    pt=v.t;ps=v.s;
+  }
+  requestAnimationFrame(follow);
+
+  addEventListener('click',e=>{
+    if(!live()||e.target.closest('#snd,h1'))return;
+    if(e.target.closest('#themes button'))chord([293.7,440],.04);
+    else if(e.target.closest('#copy'))chord([440,587.3],.05,.14);
+    else if(e.target.closest('a,button'))bell(392,.045,0,1.4);
+    else chord([196,293.7],.045)});
+  addEventListener('unlocked',()=>{if(live())chord([146.8,220,370,440],.055,.16)});
+
+  function draw(){btn.setAttribute('aria-pressed',on);btn.querySelector('span').textContent=on?'Sound on':'Sound off'}
+  function wake(){if(!on)return Promise.resolve();init();bed.gain.setTargetAtTime(.6,ac.currentTime,1.8);return ac.resume()}
+  btn.addEventListener('click',()=>{
+    on=!on;draw();try{localStorage.setItem('sound',on?'on':'off')}catch(e){}
+    if(!on){if(ac){bed.gain.setTargetAtTime(0,ac.currentTime,.08);setTimeout(()=>{if(!on)ac.suspend()},350)}return}
+    wake().then(()=>{const s=secs[0].getBoundingClientRect();
+      // on the first screen, replay the name lock, which ends on a soft chord
+      if(s.bottom>innerHeight*.5&&!still)document.querySelector('#top h1').click();else chord([293.7,370,440],.045,.14)});
+  });
+  // a remembered "on" can only start after a touch, click or key press (browser rule)
+  const first=e=>{if(e.target.closest&&e.target.closest('#snd'))return;removeEventListener('pointerdown',first,true);removeEventListener('keydown',first,true);if(on)wake()};
+  addEventListener('pointerdown',first,true);addEventListener('keydown',first,true);
+  document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend();else if(on)ac.resume()});
+  draw();
 })();
 </script>
 </body>
