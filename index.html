@@ -1027,8 +1027,8 @@ function runCPU(){
   const AC=window.AudioContext||window.webkitAudioContext,btn=document.getElementById('snd');
   if(!AC){btn.remove();return}
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let ac=null,out,verb,bed,pad,breeze,on=false;
-  try{on=localStorage.getItem('sound')==='on'}catch(e){}
+  let ac=null,out,verb,bed,pad,breeze,on=true;
+  try{on=localStorage.getItem('sound')!=='off'}catch(e){}
   // one gentle chord per shape (by shape number)
   const CHORDS=[[146.8,220,277.2,329.6],[98,146.8,185,246.9],[146.8,185,220,329.6],[110,164.8,246.9,293.7],[123.5,185,220,293.7],
     [98,146.8,246.9,293.7],[123.5,185,246.9,293.7],[82.4,164.8,196,293.7],[146.8,220,293.7,370],[82.4,196,246.9,293.7]];
@@ -1112,18 +1112,23 @@ function runCPU(){
     else chord([196,293.7],.045)});
   addEventListener('unlocked',()=>{if(live())chord([146.8,220,370,440],.055,.16)});
 
-  function draw(){btn.setAttribute('aria-pressed',on);btn.querySelector('span').textContent=on?'Sound on':'Sound off'}
-  function wake(){if(!on)return Promise.resolve();init();bed.gain.setTargetAtTime(.6,ac.currentTime,1.8);return ac.resume()}
+  const waiting=()=>on&&(!ac||ac.state!=='running'); // wanted, but the browser is still holding it back
+  function draw(){btn.setAttribute('aria-pressed',on&&!waiting());btn.querySelector('span').textContent=!on?'Sound off':waiting()?'Tap for sound':'Sound on'}
+  function wake(){if(!on)return Promise.resolve();if(!ac){init();ac.addEventListener('statechange',draw)}bed.gain.setTargetAtTime(.6,ac.currentTime,1.8);return ac.resume()}
   btn.addEventListener('click',()=>{
-    on=!on;draw();try{localStorage.setItem('sound',on?'on':'off')}catch(e){}
+    if(!waiting())on=!on; // a first tap on the switch starts the sound rather than muting it
+    draw();try{localStorage.setItem('sound',on?'on':'off')}catch(e){}
     if(!on){if(ac){bed.gain.setTargetAtTime(0,ac.currentTime,.08);setTimeout(()=>{if(!on)ac.suspend()},350)}return}
     wake().then(()=>{const s=secs[0].getBoundingClientRect();
       // on the first screen, replay the name lock, which ends on a soft chord
       if(s.bottom>innerHeight*.5&&!still)document.querySelector('#top h1').click();else chord([293.7,370,440],.045,.14)});
   });
-  // a remembered "on" can only start after a touch, click or key press (browser rule)
-  const first=e=>{if(e.target.closest&&e.target.closest('#snd'))return;removeEventListener('pointerdown',first,true);removeEventListener('keydown',first,true);if(on)wake()};
-  addEventListener('pointerdown',first,true);addEventListener('keydown',first,true);
+  // start at once where the browser allows it, otherwise on the first tap, click or key press
+  const GESTURES=['pointerdown','pointerup','touchend','keydown'];
+  function first(e){if(e.target.closest&&e.target.closest('#snd'))return;
+    if(!on)return;const already=ac&&ac.state==='running';wake().then(()=>{if(!ac||ac.state!=='running')return;if(!GESTURES.length)return;GESTURES.splice(0).forEach(t=>removeEventListener(t,first,true));draw();if(!already)chord([293.7,370,440],.05,.14)})} // a soft welcome, once
+  GESTURES.forEach(t=>addEventListener(t,first,true));
+  if(on)wake().then(draw);
   document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend();else if(on)ac.resume()});
   draw();
 })();
